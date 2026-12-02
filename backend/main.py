@@ -1,12 +1,26 @@
 import os
+import hmac
+from uuid import UUID
+from typing import Literal
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from supabase import Client, create_client
+from support_auth import generate_support_code, lookup_support_account
+from admin_users import get_admin_user, list_admin_users, remove_admin_device, update_admin_status
 
 app = FastAPI(title="Catálogo IPS - API de autenticação")
+
+
+@app.middleware("http")
+async def protect_support_responses(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/admin/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 load_dotenv()
 
@@ -36,7 +50,7 @@ def verify_admin(x_admin_token: str | None = Header(default=None, alias="X-Admin
     token = os.getenv("ADMIN_TOKEN")
     if not token:
         raise HTTPException(status_code=500, detail="Configure ADMIN_TOKEN para usar o painel admin.")
-    if not x_admin_token or x_admin_token != token:
+    if not x_admin_token or not hmac.compare_digest(x_admin_token.encode(), token.encode()):
         raise HTTPException(status_code=401, detail="Token admin inválido.")
 
 
@@ -66,6 +80,102 @@ class BlockRequest(BaseModel):
 class DeleteRequest(BaseModel):
     id: str | None = None
     email: EmailStr | None = None
+
+
+class SupportLookupRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class SupportCodeRequest(SupportLookupRequest):
+    user_id: UUID
+
+
+class UserStatusRequest(BaseModel):
+    status: Literal["approved", "block"]
+    expected_status: str = Field(min_length=1, max_length=40)
+
+
+class DeviceRemovalRequest(BaseModel):
+    user_id: UUID | None
+    fingerprint: str = Field(min_length=1, max_length=200)
+    legacy: bool = False
+
+
+@app.get("/admin/session")
+def admin_session(_admin: None = Depends(verify_admin)):
+    return {"ok": True}
+
+
+@app.get("/admin/users")
+def admin_users(
+    search: str = Query(default="", max_length=254),
+    status: Literal["all", "approved", "pending", "block", "cancelled", "canceled"] = "all",
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
+    _admin: None = Depends(verify_admin),
+    supabase: Client = Depends(get_supabase),
+):
+    try:
+        return list_admin_users(supabase, search.strip(), status, page, page_size)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(502, "Não foi possível listar os usuários. Verifique a conexão do backend.") from None
+
+
+@app.get("/admin/users/{profile_id}")
+def admin_user_details(profile_id: UUID, _admin: None = Depends(verify_admin), supabase: Client = Depends(get_supabase)):
+    try:
+        return get_admin_user(supabase, str(profile_id))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(502, "Não foi possível consultar o cadastro e os dispositivos.") from None
+
+
+@app.post("/admin/users/{profile_id}/status")
+def admin_user_status(profile_id: UUID, payload: UserStatusRequest, _admin: None = Depends(verify_admin), supabase: Client = Depends(get_supabase)):
+    try:
+        return update_admin_status(supabase, str(profile_id), payload.status, payload.expected_status)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(502, "Não foi possível alterar a situação do cadastro. Atualize os dados antes de tentar novamente.") from None
+
+
+@app.post("/admin/users/{profile_id}/devices/remove")
+def admin_user_remove_device(profile_id: UUID, payload: DeviceRemovalRequest, _admin: None = Depends(verify_admin), supabase: Client = Depends(get_supabase)):
+    try:
+        return remove_admin_device(supabase, str(profile_id), str(payload.user_id) if payload.user_id else None, payload.fingerprint, payload.legacy)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(502, "Não foi possível remover o dispositivo. Atualize os dados antes de tentar novamente.") from None
+
+
+@app.post("/admin/support/lookup")
+def support_lookup(payload: SupportLookupRequest, _admin: None = Depends(verify_admin), supabase: Client = Depends(get_supabase)):
+    try:
+        return lookup_support_account(supabase, str(payload.email).lower())
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(502, "Não foi possível consultar a autenticação. Verifique a configuração e a conexão do backend.") from None
+
+
+@app.post("/admin/support/otp")
+def support_code(payload: SupportCodeRequest, _admin: None = Depends(verify_admin), supabase: Client = Depends(get_supabase)):
+    try:
+        return generate_support_code(supabase, str(payload.email).lower(), str(payload.user_id))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(502, "Não foi possível gerar o código. Aguarde um minuto e consulte o e-mail novamente.") from None
 
 
 @app.get("/health")

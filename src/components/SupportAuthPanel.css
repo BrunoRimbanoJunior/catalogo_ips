@@ -1,0 +1,18 @@
+.support-auth { grid-column: 1 / -1; padding: 18px; border-radius: 10px; background: #fff; color: #172435; border: 1px solid #cdd9e7; }
+.support-auth-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.support-auth h3 { margin: 0 0 6px; font-size: 18px; }
+.support-auth p { margin: 8px 0; line-height: 1.5; }
+.support-auth button { background: #0b4d91; color: #fff; padding: 10px 14px; border: 0; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.support-auth button:disabled { opacity: .6; cursor: not-allowed; }
+.support-auth-form { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; margin-top: 18px; }
+.support-auth-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.support-auth-form input { width: 100%; box-sizing: border-box; padding: 10px; color: #172435; background: #fff; border: 1px solid #8999ad; border-radius: 6px; }
+.support-auth .support-auth-help { font-size: 12px; color: #526174; }
+.support-auth .support-auth-error { color: #a51e28; }
+.support-auth-account { margin-top: 16px; padding-top: 16px; border-top: 1px solid #dce4ed; overflow-wrap: anywhere; }
+.support-auth dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.support-auth dt { font-size: 12px; color: #526174; }
+.support-auth dd { margin: 4px 0 0; font-size: 14px; }
+.support-auth-code { margin-top: 16px; padding: 16px; background: #edf6ff; border: 1px solid #bed7ee; border-radius: 8px; overflow-wrap: anywhere; }
+.support-auth-code output { display: block; font: 700 32px monospace; letter-spacing: .15em; margin: 12px 0; user-select: all; }
+@media (max-width: 760px) { .support-auth-form, .support-auth dl { grid-template-columns: 1fr; } }

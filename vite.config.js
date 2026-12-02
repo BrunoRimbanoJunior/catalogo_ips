@@ -16,6 +16,12 @@ export default defineConfig(({ command, mode }) => {
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
+    proxy: {
+      "/support-api": {
+        target: "http://127.0.0.1:8000",
+        rewrite: (path) => path.replace(/^\/support-api/, ""),
+      },
+    },
     port: 1420,
     strictPort: true,
     host: host || false,

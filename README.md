@@ -116,6 +116,68 @@ Local (apenas dev) para gerenciar cadastros sem expor service role no front:
 4) `uv run uvicorn main:app --reload --port 8000`
 5) Painel: `http://localhost:8000/admin` (informe o `ADMIN_TOKEN` quando solicitado)
 
+### Administração de usuários no ambiente de desenvolvimento
+
+Abra **Ferramentas (dev) > Administração de usuários > Abrir administração** e informe
+o `ADMIN_TOKEN` de `backend/.env`. O token é validado pelo backend antes de carregar
+qualquer cadastro e fica somente em memória até **Sair da administração** ou fechar
+o painel. O mesmo acesso permite usar as abas **Usuários** e **Autenticação via suporte**.
+
+Na aba **Usuários**, busque por nome ou e-mail, filtre a situação e navegue pelas páginas
+de 25 cadastros. **Gerenciar** abre os dados da ficha, a confirmação do e-mail e os
+dispositivos. Aprovar ou bloquear exige confirmar a alteração na própria tela; a aprovação
+não substitui a autenticação do titular. Alterações feitas por outro administrador são
+detectadas antes de sobrescrever a situação exibida.
+
+Para substituir uma máquina, remova somente o dispositivo identificado e confirme a ação.
+O cadastro e a conta Auth são preservados; o dispositivo removido perde o acesso na
+próxima verificação do aplicativo (normalmente em até 60 segundos). A nova máquina
+continua precisando autenticar e enviar a ficha. Para cadastros antigos ainda sem
+`user_id`, o painel também pode liberar o fingerprint legado exato. Vínculos legados de
+contas já autenticadas que ainda precisam de migração são sinalizados para revisão técnica.
+
+Use **Atender autenticação** para abrir o atendimento com o e-mail selecionado.
+Tentativas de autenticação que ainda não têm ficha podem ser consultadas diretamente
+na aba de suporte. O painel não oferece exclusão de usuários.
+
+### Atendimento a usuários que não recebem o código por e-mail
+
+Em desenvolvimento, entre na administração acima e abra a aba **Autenticação via suporte**.
+Inicie também o backend local, a partir da pasta `backend`, com
+`.venv/Scripts/python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000` no Windows,
+ou `uv run uvicorn main:app --host 127.0.0.1 --port 8000`.
+O backend usa `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `ADMIN_TOKEN` de `backend/.env`;
+use o mesmo projeto Supabase configurado no aplicativo. Nunca use prefixo `VITE_`
+para a chave administrativa ou o token.
+
+1. Peça ao usuário para solicitar o código no aplicativo e manter a tela de validação aberta.
+2. Informe o e-mail no atendimento; clique em **Consultar e-mail**. O token já foi validado na entrada do painel.
+3. Confira a conta e clique em **Gerar código de acesso**. Copie e repasse o código ao titular.
+4. O usuário digita o código no aplicativo e confirma. Solicitar outro envio depois da geração
+   pode invalidar o código fornecido. Se expirar, consulte novamente e gere outro.
+5. Use **Limpar atendimento** para apagar os dados exibidos, ou **Sair da administração** para encerrar também o acesso administrativo.
+
+A consulta mostra confirmação, cadastro e datas registradas pelo Auth; um registro de envio
+não comprova entrega. A geração usa a API administrativa do Supabase, sem enviar e-mail,
+sem criar uma conta de autenticação e sem alterar aprovação ou dispositivos. Contas sem
+tentativa de autenticação, bloqueadas, duplicadas ou com vínculo incompatível não recebem código.
+Contas sem ficha ou com ficha pendente continuam sujeitas ao fluxo normal de cadastro.
+O código tem uso único e a validade configurada no Supabase. Há intervalo mínimo de 60 segundos
+entre gerações por conta no processo do backend; execute um único worker local.
+
+A tela e seu código são excluídos do build de produção. O proxy `/support-api` existe somente
+no servidor Vite de desenvolvimento e encaminha as chamadas ao backend em `127.0.0.1:8000`.
+O token permanece em memória enquanto a administração está aberta; as respostas não podem
+ser armazenadas em cache, e o backend não registra os códigos em logs.
+
+Validação sem envios reais: na pasta `backend`, execute
+`.venv/Scripts/python.exe -B -m unittest test_support_auth test_admin_users -v`.
+Na raiz, execute `node --test tests/admin-api.test.mjs tests/registration.test.mjs`.
+O fluxo da interface pode ser testado sem contas reais com
+`npm install --prefix tmp/admin-tests --no-audit --no-fund --no-package-lock react@19.2.0 react-test-renderer@19.2.0`
+e `node tests/admin-panel.integration.mjs`. Esses pacotes ficam apenas na pasta temporária,
+fora das dependências e do build do aplicativo.
+
 ## Workflows (CI)
 - `manifest.yml`: gera o manifest, prende `db.url` ao commit validado, confere hash/SQLite/versão local e remotamente e só então comita na `main`. Em tags, anexa uma cópia à release para auditoria.
 - `release.yml`: em tags `v*`, alinha versão do Tauri/package com a tag, instala deps (inclui libs GTK para Linux), builda com `tauri-action` e publica instaladores na release.

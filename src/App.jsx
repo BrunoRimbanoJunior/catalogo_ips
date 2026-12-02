@@ -1,5 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { lazy, Suspense } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -42,6 +43,8 @@ import {
 import { supabase } from "./lib/supabaseClient";
 import "./App.css";
 
+const AdminUsersPanel = import.meta.env.DEV ? lazy(() => import("./components/AdminUsersPanel")) : null;
+
 const REG_DEFAULT = {
   person_type: "pf",
   country: "Brasil",
@@ -59,6 +62,13 @@ const GITHUB_RELEASES_LATEST = `https://github.com/${GITHUB_REPO}/releases/lates
 const GITHUB_LATEST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const IS_MICROSOFT_STORE = import.meta.env.VITE_DISTRIBUTION_CHANNEL === "microsoft-store";
 const PROFILE_SELECT = "id,status,person_type,country,state,city,cpf_cnpj,full_name,phone_area,phone_number,email,device_fingerprint";
+const PROFILE_STATUS_LABELS = {
+  approved: "Aprovado",
+  pending: "Pendente",
+  block: "Bloqueado",
+  cancelled: "Cancelado",
+  canceled: "Cancelado",
+};
 
 function onlyDigits(value = "") {
   return String(value || "").replace(/\D/g, "");
@@ -1128,12 +1138,12 @@ function App() {
           } else if (data.status === "block") {
             setAuthError("Cadastro bloqueado. Entre em contato com o administrador.");
           } else {
-            setAuthSuccess("Cadastro ainda pendente. Aguarde aprovação.");
+            setAuthSuccess("Cadastro pendente. Aguarde a aprovação.");
           }
         }
         return data;
       } catch (e) {
-        if (!silent) setAuthError(`Falha ao verificar cadastro: ${e.message || e}`);
+        if (!silent) setAuthError(`Falha ao verificar o cadastro: ${e.message || e}`);
         return null;
       } finally {
         if (!silent) setAuthLoading(false);
@@ -1479,7 +1489,7 @@ function App() {
       try {
         await loadProfile();
       } catch (e) {
-        setAuthError(`Falha ao carregar cadastro: ${e.message || e}`);
+        setAuthError(`Falha ao carregar o cadastro: ${e.message || e}`);
       } finally {
         setAuthLoading(false);
       }
@@ -1722,7 +1732,7 @@ function App() {
     }
     setFormSubmitting(true);
     try {
-      if (!supabase) throw new Error("Supabase não configurado.");
+      if (!supabase) throw new Error("O serviço de autenticação não está configurado. Entre em contato com o suporte.");
       let { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!session || session.user.email?.toLowerCase() !== validation.email) {
@@ -1731,14 +1741,14 @@ function App() {
           if (error) throw error;
           setOtpEmail(validation.email);
           setOtpCode("");
-          setAuthSuccess("Enviamos um c?digo para seu e-mail. Digite o c?digo e confirme o cadastro.");
+          setAuthSuccess("Enviamos um código para o seu e-mail. Digite o código e confirme o cadastro.");
           return;
         }
         applyProfileData(null);
         const { data, error } = await supabase.auth.verifyOtp({ email: otpEmail, token: otpCode.trim(), type: "email" });
         if (error) throw error;
         session = data.session;
-        if (!session) throw new Error("N?o foi poss?vel iniciar a sess?o. Solicite outro c?digo.");
+        if (!session) throw new Error("Não foi possível iniciar a sessão. Solicite um novo código.");
         setOtpEmail("");
         setOtpCode("");
       }
@@ -1747,7 +1757,7 @@ function App() {
         p_fingerprint: fingerprint,
       });
       if (error) throw error;
-      if (!data?.id) throw new Error("O servidor n?o retornou o cadastro salvo.");
+      if (!data?.id) throw new Error("O servidor não retornou o cadastro salvo.");
       const resolved = data;
       if (resolved) {
         applyProfileData(resolved);
@@ -1764,11 +1774,11 @@ function App() {
         setAuthError("Cadastro bloqueado. Entre em contato com o administrador.");
         setSentOnce(true);
       } else {
-        setAuthSuccess("Cadastro enviado. Aguarde aprovação.");
+        setAuthSuccess("Cadastro enviado. Aguarde a aprovação.");
         setSentOnce(true);
       }
     } catch (e) {
-      setAuthError(`Falha ao salvar cadastro: ${e.message || e}`);
+      setAuthError(`Falha ao salvar o cadastro: ${e.message || e}`);
     } finally {
       setFormSubmitting(false);
     }
@@ -2354,6 +2364,11 @@ function App() {
                   {headerLogos.length ? <span style={{ fontSize: 12, color: "#555" }}>Ativas: {headerLogos.length}</span> : null}
                 </div>
                 {toolsMsg && <span style={{ gridColumn: "1 / -1", fontSize: 12, color: "#444" }}>{toolsMsg}</span>}
+                {import.meta.env.DEV && (
+                  <Suspense fallback={<span>Carregando atendimento...</span>}>
+                    <AdminUsersPanel />
+                  </Suspense>
+                )}
               </div>
             </details>
           </div>
@@ -2564,15 +2579,15 @@ function App() {
               <form className="auth-grid" onSubmit={submitRegistration}>
                 <div className="auth-radio">
                   <label>
-                    <input type="radio" name="personTypeConfig" checked={form.person_type === "pj"} onChange={() => setForm((s) => ({ ...s, person_type: "pj" }))} /> Pessoa Jurídica
+                    <input type="radio" name="personTypeConfig" checked={form.person_type === "pj"} onChange={() => setForm((s) => ({ ...s, person_type: "pj" }))} /> Pessoa jurídica
                   </label>
                   <label>
-                    <input type="radio" name="personTypeConfig" checked={form.person_type === "pf"} onChange={() => setForm((s) => ({ ...s, person_type: "pf" }))} /> Pessoa Física
+                    <input type="radio" name="personTypeConfig" checked={form.person_type === "pf"} onChange={() => setForm((s) => ({ ...s, person_type: "pf" }))} /> Pessoa física
                   </label>
                 </div>
 
                 <label className="auth-field wide">
-                  Nome/Razão Social
+                  Nome ou razão social
                   <input value={form.full_name} onChange={(e) => setForm((s) => ({ ...s, full_name: e.target.value }))} placeholder="Nome completo ou razão social" />
                 </label>
                 <label className="auth-field wide">
@@ -2590,7 +2605,7 @@ function App() {
                 </label>
                 <label className="auth-field">
                   Cidade
-                  <input value={form.city} onChange={(e) => setForm((s) => ({ ...s, city: e.target.value }))} placeholder="CIDADE" />
+                  <input value={form.city} onChange={(e) => setForm((s) => ({ ...s, city: e.target.value }))} placeholder="Nome da cidade" />
                 </label>
 
                 <div className="auth-row-compact">
@@ -2613,19 +2628,19 @@ function App() {
                   <>
                     <label className="auth-field wide">
                       Código enviado para {otpEmail}
-                      <input inputMode="numeric" autoComplete="one-time-code" value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder="Código recebido por e-mail" />
+                      <input inputMode="numeric" autoComplete="one-time-code" value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder="Digite o código de validação" />
                     </label>
                     <div className="auth-otp-actions">
-                      <button type="button" disabled={formSubmitting} onClick={() => { setOtpEmail(""); setOtpCode(""); setAuthSuccess("Clique em enviar para solicitar outro código."); }}>Solicitar novo código</button>
+                      <button type="button" disabled={formSubmitting} onClick={() => { setOtpEmail(""); setOtpCode(""); setAuthSuccess("Envie o formulário novamente para solicitar um novo código."); }}>Solicitar novo código</button>
                       <button className="auth-finalize" type="submit" disabled={formSubmitting || !otpCode.trim()}>
-                        {formSubmitting ? "Processando..." : "Finalizar"}
+                        {formSubmitting ? "Processando..." : "Confirmar cadastro"}
                       </button>
                     </div>
                   </>
                 )}
                 <div className="auth-meta">
                   <span>Código do cadastro: {profile?.id || "aguardando..."}</span>
-                  <span>Este dispositivo: {fingerprint} | Cadastrados: {profile?.device_count ?? 0}/2</span>
+                  <span>Este dispositivo: {fingerprint} | Dispositivos cadastrados: {profile?.device_count ?? 0}/2</span>
                 </div>
 
                 {!otpEmail && (
@@ -2837,9 +2852,9 @@ function App() {
             <div className="auth-header">
               <div>
                 <p className="auth-kicker">Acesso restrito</p>
-                <h2>Meu Cadastro</h2>
-                <p className="auth-muted">Envie a ficha para liberar o acesso ao catálogo.</p>
-                <p className="auth-status">Status atual: {profile?.status || "não enviado"}</p>
+                <h2>Meu cadastro</h2>
+                <p className="auth-muted">Preencha seus dados e confirme seu e-mail para solicitar acesso ao catálogo.</p>
+                <p className="auth-status">Situação do cadastro: {PROFILE_STATUS_LABELS[profile?.status] || (profile ? "Em análise" : "Não enviado")}</p>
               </div>
               <div className="auth-brand">Catálogo IPS</div>
             </div>
@@ -2848,12 +2863,12 @@ function App() {
               <>
                 <section className="auth-section">
                   <h3>Ficha de cadastro</h3>
-                  <p className="auth-muted">Envie seus dados; o acesso é liberado automaticamente.</p>
+                  <p className="auth-muted">Confira os dados abaixo antes de enviar o cadastro.</p>
 
                   {sentOnce ? (
                     <div className="auth-wait">
-                      <p><strong>Cadastro enviado.</strong> Aguarde aprovação do time.</p>
-                      <p className="auth-muted small">Se precisar corrigir algo, reabra a ficha e reenvie.</p>
+                      <p><strong>Cadastro enviado.</strong> Aguarde a aprovação da equipe.</p>
+                      <p className="auth-muted small">Se precisar corrigir seus dados, entre em contato com o suporte.</p>
                       <button type="button" onClick={() => refreshAuthStatus()} disabled={authLoading}>
                         {authLoading ? "Verificando..." : "Verificar aprovação"}
                       </button>
@@ -2862,15 +2877,15 @@ function App() {
                     <form className="auth-grid" onSubmit={submitRegistration}>
                       <div className="auth-radio">
                         <label>
-                          <input type="radio" name="personType" checked={form.person_type === "pj"} onChange={() => setForm((s) => ({ ...s, person_type: "pj" }))} /> Pessoa Jurídica
+                          <input type="radio" name="personType" checked={form.person_type === "pj"} onChange={() => setForm((s) => ({ ...s, person_type: "pj" }))} /> Pessoa jurídica
                         </label>
                         <label>
-                          <input type="radio" name="personType" checked={form.person_type === "pf"} onChange={() => setForm((s) => ({ ...s, person_type: "pf" }))} /> Pessoa Física
+                          <input type="radio" name="personType" checked={form.person_type === "pf"} onChange={() => setForm((s) => ({ ...s, person_type: "pf" }))} /> Pessoa física
                         </label>
                       </div>
 
                       <label className="auth-field wide">
-                        Nome/Razão Social
+                        Nome ou razão social
                         <input value={form.full_name} onChange={(e) => setForm((s) => ({ ...s, full_name: e.target.value }))} placeholder="Nome completo ou razão social" />
                       </label>
                       <label className="auth-field wide">
@@ -2888,7 +2903,7 @@ function App() {
                       </label>
                       <label className="auth-field">
                         Cidade
-                        <input value={form.city} onChange={(e) => setForm((s) => ({ ...s, city: e.target.value }))} placeholder="CIDADE" />
+                        <input value={form.city} onChange={(e) => setForm((s) => ({ ...s, city: e.target.value }))} placeholder="Nome da cidade" />
                       </label>
 
                       <div className="auth-row-compact">
@@ -2911,19 +2926,19 @@ function App() {
                         <>
                           <label className="auth-field wide">
                             Código enviado para {otpEmail}
-                            <input inputMode="numeric" autoComplete="one-time-code" value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder="Código recebido por e-mail" />
+                            <input inputMode="numeric" autoComplete="one-time-code" value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder="Digite o código de validação" />
                           </label>
                           <div className="auth-otp-actions">
-                            <button type="button" disabled={formSubmitting} onClick={() => { setOtpEmail(""); setOtpCode(""); setAuthSuccess("Clique em enviar para solicitar outro código."); }}>Solicitar novo código</button>
+                            <button type="button" disabled={formSubmitting} onClick={() => { setOtpEmail(""); setOtpCode(""); setAuthSuccess("Envie o formulário novamente para solicitar um novo código."); }}>Solicitar novo código</button>
                             <button className="auth-finalize" type="submit" disabled={formSubmitting || !otpCode.trim()}>
-                              {formSubmitting ? "Processando..." : "Finalizar"}
+                              {formSubmitting ? "Processando..." : "Confirmar cadastro"}
                             </button>
                           </div>
                         </>
                       )}
                       <div className="auth-meta">
                         <span>Código do cadastro: {profile?.id || "aguardando..."}</span>
-                        <span>Este dispositivo: {fingerprint} | Cadastrados: {profile?.device_count ?? 0}/2</span>
+                        <span>Este dispositivo: {fingerprint} | Dispositivos cadastrados: {profile?.device_count ?? 0}/2</span>
                       </div>
 
                       {!otpEmail && (
@@ -2931,7 +2946,7 @@ function App() {
                           {formSubmitting ? "Processando..." : "Enviar cadastro"}
                         </button>
                       )}
-                      <p className="auth-muted small">Após enviar, o acesso é liberado automaticamente. Caso troque de máquina, solicite reset do dispositivo.</p>
+                      <p className="auth-muted small">Confirme seu e-mail para concluir o cadastro. Você pode cadastrar até dois dispositivos por conta. Se precisar substituir um dispositivo, entre em contato com o suporte.</p>
                     </form>
                   )}
                 </section>
