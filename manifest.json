@@ -2,9 +2,9 @@
   "appVersion": "1.5.36",
   "appDownloadUrl": "https://github.com/BrunoRimbanoJunior/catalogo_ips/releases/download/v1.5.36/catalogo_ips_x64-setup.exe",
   "db": {
-    "version": 1782482171,
-    "url": "https://raw.githubusercontent.com/BrunoRimbanoJunior/catalogo_ips/2a6249b273768571c6038f4e4718e28c3dd63059/data/catalog.db",
-    "sha256": "1554aec9c8aa8afc78355f7c88fa715fd11e930e6f40deca9346f90f11f17ce7"
+    "version": 1782482175,
+    "url": "https://raw.githubusercontent.com/BrunoRimbanoJunior/catalogo_ips/6089f93496e1b31adbaebef375557cb79dc2d02d/data/catalog.db",
+    "sha256": "b2520e11088546cbf79f3780c9db0a81955442712970f28e78cd394053aede1a"
   },
   "images": {
     "base_url": "https://pub-1c42f71f3a974244953a13b83a68b545.r2.dev/",
@@ -5598,20 +5598,12 @@
         "sha256": "7a6a9c3a09934265b25ae9b2b49547fd"
       },
       {
-        "file": "LANCAMENTOS/7150535901.png",
-        "sha256": "2ea88e2840836ce73f4033ccebbc32fe"
+        "file": "LANCAMENTOS/AVISO FERIAS.png",
+        "sha256": "01c7ecd0f0c7733627b17db8775eb545"
       },
       {
-        "file": "LANCAMENTOS/7169325910.png",
-        "sha256": "efbf115426128134738d42e38f2d112c"
-      },
-      {
-        "file": "LANCAMENTOS/7175275901.png",
-        "sha256": "8cfc8a38e9d7746c90db9e1f72564e1f"
-      },
-      {
-        "file": "LANCAMENTOS/RESERVATÓRIOS.png",
-        "sha256": "a0423b0a6ef05ac638d894f9d4a15754"
+        "file": "LANCAMENTOS/BANDEJAS.png",
+        "sha256": "d56e8bf401527e879eeb8b777fd52db7"
       },
       {
         "file": "LANCAMENTOS/SEMI-EIXOS.png",
