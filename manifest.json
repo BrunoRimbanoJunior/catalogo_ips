@@ -3,7 +3,7 @@
   "appDownloadUrl": "https://github.com/BrunoRimbanoJunior/catalogo_ips/releases/download/v1.5.36/catalogo_ips_x64-setup.exe",
   "db": {
     "version": 1782482175,
-    "url": "https://raw.githubusercontent.com/BrunoRimbanoJunior/catalogo_ips/39b7ecf55ec46f53fd50c1b88871d14fd2af1a45/data/catalog.db",
+    "url": "https://raw.githubusercontent.com/BrunoRimbanoJunior/catalogo_ips/d3476851258b00d039510310d4b89880951bf96b/data/catalog.db",
     "sha256": "b2520e11088546cbf79f3780c9db0a81955442712970f28e78cd394053aede1a"
   },
   "images": {
