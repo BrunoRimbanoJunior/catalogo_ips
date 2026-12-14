@@ -3,7 +3,7 @@
   "appDownloadUrl": "https://github.com/BrunoRimbanoJunior/catalogo_ips/releases/download/v1.5.36/catalogo_ips_x64-setup.exe",
   "db": {
     "version": 1782482176,
-    "url": "https://raw.githubusercontent.com/BrunoRimbanoJunior/catalogo_ips/a76a6c9995ad1638d1716ec8df89c366d37dbfb6/data/catalog.db",
+    "url": "https://raw.githubusercontent.com/BrunoRimbanoJunior/catalogo_ips/58b8d42094ba4b75c309edec9a2f84a387b456b2/data/catalog.db",
     "sha256": "b456074c5e0ae03d272ea8658854e088585613b756c82c341b7f3c471175ce71"
   },
   "images": {
@@ -5599,7 +5599,7 @@
       },
       {
         "file": "LANCAMENTOS/3175523020.png",
-        "sha256": "1d2ab6e12680f54cd7bce3e54ba13a80"
+        "sha256": "0d604eedbf558d816acc83d9f8220ec9"
       },
       {
         "file": "LANCAMENTOS/AVISO FERIAS.png",
@@ -6012,6 +6012,10 @@
       {
         "file": "PARACHOQUES/3170421611.png",
         "sha256": "262c6a947e8a32a21fe895f34a9a5af1"
+      },
+      {
+        "file": "PARACHOQUES/3175523020.png",
+        "sha256": "5ca5e06b54da6758f53e895439007072"
       },
       {
         "file": "PARACHOQUES/3263361512.png",
